@@ -58,3 +58,12 @@ Run from `package/ego-browser/`:
 - Tests run against the build output (`dist/src/...`) — `npm test` builds first.
 - Behavior-focused tests inject overrides (`__testing.setOverrides`) or a `FakeEgo` double (see `src/helpers.test.mjs`, `src/taskspace-e2e.test.mjs`).
 - Cover session handling, locator resolution, helper behavior, and site-skill validation when changing runtime code; run `npm run validate:site-skills` for learning changes.
+
+## Cursor Cloud specific instructions
+- All commands run from `package/ego-browser/`. Node 22+ is already present. The update script runs `npm ci` there.
+- Standard commands are documented in `CONTRIBUTING.md` §4 and `package.json`: `npm test` (build + `tsc --noEmit` + `node --test`), `npm run build`, `npm run typecheck`, `npm run validate:site-skills`, and `npm run style:check` (prettier).
+- `npm run style:check` in `package.json` is `prettier --check` with no path, so it errors on its own; to actually lint, pass paths, e.g. `npx prettier --check "src/**/*.{ts,mjs}"`. Some pre-existing files fail this check — do not mass-reformat; the pre-commit hook only checks staged files.
+- No real browser here: `npm run e2e` and any `siteSkills()`/`snapshot()`/`pageInfo()` calls need the closed-source ego lite app (macOS-only) and will fail with `browser runtime is not available`. Unit tests avoid this via `FakeEgo`/`setOverrides`. This is expected, not an environment defect.
+- To exercise the harness without a browser, pipe JS to the built CLI: `node dist/out/index.js <<'JS' ... JS`. Browser-free helpers like `help()` and `siteSkillsForUrl(url)` (pass an explicit URL) work; `agentWorkspace` is not an injected helper.
+- The build prints `Circular dependency: src/state.ts -> src/browser-runtime.ts -> src/state.ts` — this is benign/known, not a failure.
+- Git hooks (lefthook) are not installed in CI mode (the `prepare` script no-ops when `CI=true`). The pre-commit hook otherwise runs prettier/typecheck/`npm test`/site-skill validation, and `npm run e2e` which requires the real browser.
